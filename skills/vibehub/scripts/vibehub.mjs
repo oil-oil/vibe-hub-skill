@@ -1,6 +1,18 @@
 #!/usr/bin/env node
 
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
+
+// Node's fetch ignores HTTP(S)_PROXY unless NODE_USE_ENV_PROXY is set before startup,
+// so re-exec once with it set when a system proxy is configured (required behind corporate/regional proxies).
+if (!process.env.NODE_USE_ENV_PROXY && (process.env.HTTPS_PROXY || process.env.HTTP_PROXY || process.env.https_proxy || process.env.http_proxy)) {
+  const result = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...process.argv.slice(2)], {
+    stdio: "inherit",
+    env: { ...process.env, NODE_USE_ENV_PROXY: "1", NODE_NO_WARNINGS: "1" },
+  });
+  process.exit(result.status ?? 1);
+}
 
 const BUNDLED_CONFIG = JSON.parse(
   readFileSync(new URL("../vibehub.config.json", import.meta.url), "utf8"),
